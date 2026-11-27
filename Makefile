@@ -10,8 +10,11 @@ PI := pistomp
 INCLUDES := -Isrc -isystem $(MOT)/src -isystem third_party/chowdsp_wdf/include
 FLAGS := -std=c++17 -O3 -fPIC -fvisibility=hidden -Wall -Wextra $(INCLUDES)
 
+# On aarch64: only instructions every 64-bit Pi has, because the pi-Stomp OS also runs on the v2
+# (Pi 3 or 4), but scheduled for the v3's Pi 5. -mcpu=cortex-a76 would allow ARMv8.2
+# instructions, which crash a Pi 3 or 4.
 ifeq ($(shell uname -m),aarch64)
-FLAGS += -mcpu=cortex-a76
+FLAGS += -march=armv8-a -mtune=cortex-a76
 endif
 
 HEADERS := $(wildcard src/*.h) $(wildcard $(MOT)/src/dsp/*.h)
@@ -32,7 +35,22 @@ URI := urn:ignatzmcjockel:$(NAME)
 BUNDLE := $(BUNDLE_DIR)/$(NAME).lv2
 
 all: $(BUNDLE)/$(NAME).so $(BUNDLE)/$(NAME).ttl $(BUNDLE)/manifest.ttl $(BUNDLE)/modgui.ttl \
-	$(BUNDLE)/presets.ttl $(BUILD)/$(NAME)-modgui-copied
+	$(BUNDLE)/presets.ttl $(BUILD)/$(NAME)-modgui-copied \
+	$(BUNDLE)/LICENSE $(BUNDLE)/README.txt $(BUNDLE)/LICENSE-chowdsp_wdf.txt
+
+# The bundle travels without the repo (Patchstorage, release zips), so the licenses and credits
+# go with it. chowdsp_wdf is compiled into the .so, and BSD 3-Clause wants its notice with binaries.
+$(BUNDLE)/LICENSE: LICENSE
+	mkdir -p $(@D)
+	cp $< $@
+
+$(BUNDLE)/README.txt: bundle/README.txt
+	mkdir -p $(@D)
+	cp $< $@
+
+$(BUNDLE)/LICENSE-chowdsp_wdf.txt: third_party/chowdsp_wdf/LICENSE
+	mkdir -p $(@D)
+	cp $< $@
 
 # Starts from an empty folder, so files dropped from the list don't linger in the bundle.
 $(BUILD)/$(NAME)-modgui-copied: $(MODGUI_FILES)
@@ -75,5 +93,6 @@ clean:
 
 # Copies only what the build needs, then builds on the Pi. Needs the `pistomp` SSH host entry.
 deploy:
-	rsync -aR --delete Makefile src ttl tests modgui $(MOT)/src/dsp $(MOT)/assets/ui third_party/chowdsp_wdf/include $(PI):twin-crowns/
+	rsync -aR --delete Makefile LICENSE bundle src ttl tests modgui $(MOT)/src/dsp $(MOT)/assets/ui \
+		third_party/chowdsp_wdf/include third_party/chowdsp_wdf/LICENSE $(PI):twin-crowns/
 	ssh -t $(PI) 'cd twin-crowns && make -j4 && make install && sudo systemctl restart mod-host mod-ui'

@@ -1,8 +1,14 @@
 # Twin Crowns
 
-Two overdrives in one box for the [pi-Stomp](https://github.com/TreeFallSound/pi-stomp) v3: an LV2 plugin
+[![Latest release](https://img.shields.io/github/v/release/IgnatzMcJockel/twin-crowns)](https://github.com/IgnatzMcJockel/twin-crowns/releases/latest)
+[![On Patchstorage](https://img.shields.io/badge/Patchstorage-Twin%20Crowns-orange)](https://patchstorage.com/twin-crowns/)
+[![LV2 plugin for the pi-Stomp](https://img.shields.io/badge/LV2-pi--Stomp-informational)](https://github.com/TreeFallSound/pi-stomp)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+Two overdrives in one box for the [pi-Stomp](https://github.com/TreeFallSound/pi-stomp): an LV2 plugin
 that runs the circuit model of [Monarch of Tone](https://github.com/tehguitarist/Monarch-of-Tone), a
-circuit-accurate model of a famous boutique two-in-one Bluesbreaker-style overdrive.
+circuit-accurate model of a famous boutique two-in-one Bluesbreaker-style overdrive. Built and
+tested for the pi-Stomp v3; it should also run on the v2, but that's untested.
 
 ![The Twin Crowns pedal in MOD-UI](modgui/screenshot-crowns.png)
 
@@ -23,6 +29,16 @@ build of MoT checks.
 - **MoT's factory presets:** Blues, High Gain, Rhythm Crunch, Edge-of-Breakup and Fuzz.
 - **Pedal GUI for MOD-UI**, with every control on the face. The face reads left to right like
   the pedalboard: Red on the left, Yellow on the right.
+
+## Installing
+
+Twin Crowns is on Patchstorage: https://patchstorage.com/twin-crowns/
+
+- **From MOD-UI:** click the blue Patchstorage button (P) at the bottom, search for Twin Crowns
+  and install it.
+- **By hand:** download the bundle from Patchstorage or the zip from a release here, unpack
+  `twin-crowns.lv2` into `~/.lv2/` on the pi-Stomp and restart the services:
+  `sudo systemctl restart mod-host mod-ui`.
 
 ## Building and installing on the pi-Stomp
 
@@ -45,8 +61,8 @@ services interrupts audio and loads the last saved pedalboard.
 The submodules use relative URLs: MoT and chowdsp_wdf come from the repositories next to this
 one, which are forks pinned to the commits the build uses.
 
-It also builds on other Linux systems with `g++` and `lv2-dev`; the Makefile adds
-`-mcpu=cortex-a76` only on aarch64.
+It also builds on other Linux systems with `g++` and `lv2-dev`. On aarch64 the Makefile tunes
+for the Pi 5 but uses only instructions every 64-bit Pi has.
 
 ## Development
 

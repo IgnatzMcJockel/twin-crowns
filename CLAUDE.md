@@ -145,7 +145,9 @@ encoders send MIDI CC to mod-host, so **every control must be a classic
 - Plain LV2 C API (`lv2/core/lv2.h` from `lv2-dev`), no UI, no framework needed
 - One plugin, **Twin Crowns** by McJockel, `urn:ignatzmcjockel:twin-crowns`, in
   `twin-crowns.lv2/` (`manifest.ttl`, `twin-crowns.ttl`, `presets.ttl`, `modgui.ttl`,
-  `twin-crowns.so`, `modgui/`). `NAME` and `URI` in the Makefile set both; the TTL templates get
+  `twin-crowns.so`, `modgui/`, plus `LICENSE`, `README.txt` from `bundle/` and
+  `LICENSE-chowdsp_wdf.txt`). The bundle travels without the repo (Patchstorage, release zips),
+  so it carries the licenses, the credits and the source link itself. `NAME` and `URI` in the Makefile set both; the TTL templates get
   them as `@NAME@` and `@URI@`. Internal names use `crowns` too: `src/crowns.cpp`,
   `CrownsEngine`, namespace `crowns`, the `crowns-` CSS classes and `modgui/*-crowns.*`.
 - Until 2026-11 the plugin had another name, brand and URI, in `kot.lv2/`.
@@ -229,7 +231,9 @@ encoders send MIDI CC to mod-host, so **every control must be a classic
   and upstream otherwise.
 - After a fresh clone, fetch the submodules, non-recursively: `git submodule update --init`
 - Flags: `-std=c++17 -O3 -fPIC -shared -fvisibility=hidden`, plus
-  `-mcpu=cortex-a76` on the Pi
+  `-march=armv8-a -mtune=cortex-a76` on aarch64: tuned for the v3's Pi 5, but runnable on the
+  v2's Pi 3 or 4, which the pi-Stomp OS (one Trixie image) also supports. Not `-mcpu=cortex-a76`:
+  its ARMv8.2 instructions crash those.
 - Include paths: `-Ithird_party/MoT/src -Ithird_party/chowdsp_wdf/include`
   (the wrapper includes `dsp/MonarchChannel.h`)
 - Makefile targets: `all`, `test`, `nulltest`, `install` (to `~/.lv2/twin-crowns.lv2`), `clean`,
@@ -276,14 +280,25 @@ encoders send MIDI CC to mod-host, so **every control must be a classic
   runner's user on the pi-Stomp.
 - `release.yml`: manual, for an existing release tag. Publishes it to the public GitHub repo
   through `ci/publish-github.sh`: one new commit per release with the tag's files (without
-  `.gitea/` and `ci/publish-github.sh`), the tag's annotation as notes and the public author,
+  `.gitea/` and the publish scripts for GitHub and Patchstorage, see the script's `git rm`), the
+  tag's annotation as notes and the public author,
   plus a GitHub release with the zipped bundle. The private history is never pushed. It aborts
   if anything published matches the secret `PUBLISH_DENYLIST`, so **write tag annotations as
   public release notes**. Needs the variables `PUBLISH_GITHUB_REPO`, `PUBLIC_AUTHOR_NAME`,
   `PUBLIC_AUTHOR_EMAIL` and the secret `PUBLISH_GITHUB_TOKEN` (Gitea reserves names starting
   with `GITHUB_` or `GITEA_`).
+- `patchstorage.yml`: manual, for a release tag that is already on GitHub (the entry's source
+  link points at it). Uploads the bundle to Patchstorage's LV2 platform, target `rpi-aarch64`
+  only, through `ci/publish-patchstorage.sh` with Patchstorage's own uploader at a pinned commit
+  (`ci/patchstorage.Dockerfile`). The bundle is built from the tag, but `ci/` comes from the
+  branch the workflow runs from, so older tags can be published with today's scripts. `ci/patchstorage-config.py` adds what the uploader can't take
+  from the TTL. The uploader finds the entry by URI and updates it only when the LV2 version
+  changed. `dry_run` (default on) stops before the upload. Needs the variable
+  `PATCHSTORAGE_USERNAME` and the secret `PATCHSTORAGE_PASSWORD`, plus `PUBLISH_GITHUB_REPO` and
+  `PUBLISH_DENYLIST`. Not Patchstorage's "pi-Stomp" platform: that one is for pedalboards.
 - Release tags (`v1.0.0`, …) are the public version and don't match the LV2 version in
-  `ttl/twin-crowns.ttl.in` (`minorVersion`.`microVersion`: 2.2 at `v1.0.0`, 2.4 at `v1.0.1`).
+  `ttl/twin-crowns.ttl.in` (`minorVersion`.`microVersion`: 2.2 at `v1.0.0`, 2.4 at `v1.0.1`,
+  2.6 at `v1.0.2`).
   LV2 has no major version (that's the URI), and MOD-UI treats minor 0 or any odd number as
   unstable, so the TTL can't say 1.0. Raise `microVersion` by 2 for every release, so hosts see
   it as newer.
